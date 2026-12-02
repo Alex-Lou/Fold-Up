@@ -83,6 +83,18 @@ object Storage {
         }
     }
 
+    /** Always ask which app, even when one is set as the default. */
+    fun openWith(context: Context, file: File): Boolean {
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri(context, file), mime(file))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return try {
+            context.startActivity(Intent.createChooser(view, "Ouvrir avec").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
     fun share(context: Context, files: List<File>) {
         if (files.isEmpty()) return
         val uris = ArrayList(files.map { uri(context, it) })

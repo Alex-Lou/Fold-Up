@@ -14,6 +14,8 @@ data class Settings(
     val ascending: Boolean = true,
     val showHidden: Boolean = false,
     val favorites: List<String> = emptyList(),
+    /** The last folders things were copied or moved to, newest first. */
+    val recentTargets: List<String> = emptyList(),
 )
 
 /** The few things remembered between launches, in SharedPreferences. */
@@ -36,6 +38,7 @@ object Prefs {
             ascending = p.getBoolean("ascending", true),
             showHidden = p.getBoolean("showHidden", false),
             favorites = favs,
+            recentTargets = p.getString("recentTargets", "").orEmpty().split('\n').filter { it.isNotBlank() },
         )
     }
 
@@ -55,10 +58,13 @@ object Prefs {
             .putBoolean("ascending", s.ascending)
             .putBoolean("showHidden", s.showHidden)
             .putString("favorites", s.favorites.joinToString("\n"))
+            .putString("recentTargets", s.recentTargets.joinToString("\n"))
             .apply()
     }
 
     fun isFavorite(f: File) = f.absolutePath in _settings.value.favorites
+
+    fun rememberTarget(dir: File) = update { it.copy(recentTargets = app.foldup.files.Targets.remember(it.recentTargets, dir)) }
 
     fun toggleFavorite(f: File) = update { s ->
         val p = f.absolutePath

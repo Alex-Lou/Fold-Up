@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.foldup.files.FileOps
 import app.foldup.files.Names
+import app.foldup.files.Targets
 import app.foldup.state.Busy
 import app.foldup.state.Ops
 import app.foldup.state.OpResult
@@ -88,6 +89,8 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
     var newFolder by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<File?>(null) }
     var zip by remember { mutableStateOf<File?>(null) }
+    // Files waiting for a destination (Déplacer / Copier), and whether it is a move.
+    var target by remember { mutableStateOf<Pair<List<File>, Boolean>?>(null) }
 
     LaunchedEffect(spec, version, settings.sort, settings.ascending, settings.showHidden, filter) {
         val query = filter
@@ -101,6 +104,18 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
         is OpResult.Ok -> toast.show(r.message, r.undo?.let { "Annuler" to it })
         is OpResult.Failed -> toast.show(r.message, error = true)
     }
+    /** Copy or move [files] into [dir]; the message offers to open it. */
+    fun sendTo(files: List<File>, dir: File, move: Boolean) {
+        Prefs.rememberTarget(dir)
+        val done: (OpResult) -> Unit = { r ->
+            when (r) {
+                is OpResult.Ok -> toast.show("${r.message} · ${dir.name}", "Ouvrir" to { model.go(Screen.Folder(dir)) })
+                is OpResult.Failed -> toast.show(r.message, error = true)
+            }
+        }
+        if (move) ops.move(files, dir, done) else ops.copy(files, dir, done)
+    }
+
     fun open(f: File) = when {
         f.isDirectory -> model.go(Screen.Folder(f))
         Names.extension(f) == "zip" -> zip = f
@@ -171,8 +186,9 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
             when {
                 selecting -> ActionBar(
                     model = model,
-                    onCopy = { model.clipboard = Clipboard(model.selection.toList(), move = false); model.selection.clear(); toast.show("Ouvre le dossier voulu, puis « Coller ici »") },
-                    onMove = { model.clipboard = Clipboard(model.selection.toList(), move = true); model.selection.clear(); toast.show("Ouvre le dossier voulu, puis « Déplacer ici »") },
+                    onCopy = { target = model.selection.toList() to false },
+                    onMove = { target = model.selection.toList() to true },
+                    onOpenWith = { if (!Storage.openWith(context, model.selection.single())) toast.show("Aucune app ne sait ouvrir ce fichier", error = true) },
                     onShare = { Storage.share(context, model.selection.filter { it.isFile }) },
                     onDelete = { val sel = model.selection.toList(); model.selection.clear(); ops.delete(sel, ::result) },
                     onRename = { renaming = model.selection.single() },
@@ -181,6 +197,7 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
                 )
                 clip != null && spec.dir != null -> PasteBar(clip, spec.dir, onCancel = { model.clipboard = null }) {
                     model.clipboard = null
+                    Prefs.rememberTarget(spec.dir)
                     if (clip.move) ops.move(clip.files, spec.dir, ::result) else ops.copy(clip.files, spec.dir, ::result)
                 }
                 clip != null -> HintBar("Ouvre un dossier pour y ${if (clip.move) "déplacer" else "coller"} ${clip.files.size} élément(s)") { model.clipboard = null }
@@ -202,7 +219,23 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
         }
     }
     info?.let { InfoSheet(it) { info = null } }
-    zip?.let { z -> ZipSheet(z, onDismiss = { zip = null }, onExtract = { zip = null; ops.extract(z, ::result) }, onOpenWith = { zip = null; if (!Storage.open(context, z)) toast.show("Aucune autre app pour ce fichier", error = true) }) }
+    target?.let { (files, move) ->
+        val targets = remember(files, settings.recentTargets, settings.favorites) {
+            Targets.list(android.os.Environment.getExternalStorageDirectory(), settings.recentTargets, settings.favorites, files)
+        }
+        TargetSheet(
+            move = move, count = files.size, targets = targets,
+            onPick = { dir -> target = null; model.selection.clear(); sendTo(files, dir, move) },
+            onOther = {
+                target = null
+                model.clipboard = Clipboard(files, move)
+                model.selection.clear()
+                toast.show("Ouvre le dossier voulu, puis « ${if (move) "Déplacer" else "Coller"} ici »")
+            },
+            onDismiss = { target = null },
+        )
+    }
+    zip?.let { z -> ZipSheet(z, onDismiss = { zip = null }, onExtract = { zip = null; ops.extract(z, ::result) }, onOpenWith = { zip = null; if (!Storage.openWith(context, z)) toast.show("Aucune autre app pour ce fichier", error = true) }) }
 }
 
 /** Photos and videos as a grid of thumbnails. */
@@ -274,7 +307,7 @@ private fun SelectionTop(model: AppModel, all: List<File>) {
 @Composable
 private fun ActionBar(
     model: AppModel, onCopy: () -> Unit, onMove: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit,
-    onRename: () -> Unit, onZip: () -> Unit, onInfo: () -> Unit,
+    onOpenWith: () -> Unit, onRename: () -> Unit, onZip: () -> Unit, onInfo: () -> Unit,
 ) {
     val c = MemoTheme.colors
     var more by remember { mutableStateOf(false) }
@@ -290,6 +323,7 @@ private fun ActionBar(
         Box {
             Action(Icons.more, "Plus", { more = true })
             DropdownMenu(more, onDismissRequest = { more = false }, containerColor = c.surface) {
+                if (model.selection.size == 1 && model.selection[0].isFile) DropdownMenuItem(text = { Text("Ouvrir avec…", color = c.text) }, leadingIcon = { Icon(Icons.share, null, tint = c.muted) }, onClick = { more = false; onOpenWith() })
                 if (model.selection.size == 1) DropdownMenuItem(text = { Text("Renommer", color = c.text) }, leadingIcon = { Icon(Icons.edit, null, tint = c.muted) }, onClick = { more = false; onRename() })
                 DropdownMenuItem(text = { Text("Compresser en .zip", color = c.text) }, leadingIcon = { Icon(Icons.zip, null, tint = c.muted) }, onClick = { more = false; onZip() })
                 DropdownMenuItem(text = { Text("Infos", color = c.text) }, leadingIcon = { Icon(Icons.info, null, tint = c.muted) }, onClick = { more = false; onInfo() })

@@ -10,8 +10,10 @@ MemoClock. Pas de pub, pas de compte, pas de menus à rallonge.
   dossier, fichiers cachés à la demande, miniatures (photos, vidéos, icône des
   APK).
 - **Sélection** (appui long) : Copier, Déplacer, Partager, Supprimer,
-  Renommer, Compresser en .zip, Infos. Copier/Déplacer : ouvrir le dossier
-  voulu puis « Coller ici ».
+  Ouvrir avec…, Renommer, Compresser en .zip, Infos. Copier/Déplacer
+  proposent les dossiers usuels en un tap (derniers utilisés, favoris,
+  Téléchargements, Documents, Images, Appareil photo, Musique, Vidéos), ou
+  « Autre dossier… » : l'ouvrir puis « Coller ici ».
 - **Corbeille** 30 jours, **Faire de la place** (plus gros fichiers, doublons
   exacts), **ZIP** (voir, extraire, compresser).
 
