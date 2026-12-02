@@ -40,7 +40,7 @@ app/src/main/java/app/foldup/
   storage/  autorisation, stockages, index média, ouvrir/partager, miniatures
   state/    réglages (favoris, tri, thème) et file d'opérations en arrière-plan
   ui/       écrans Compose (mêmes tokens que Kit-nNote)
-art/        sources SVG de l'icône
+art/        la mascotte « copain-dossier » (buddy.py génère ses SVG) et l'icône
 landing/    page de présentation (GitHub Pages)
 ```
 

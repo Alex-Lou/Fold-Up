@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<g transform="translate(512 520) scale(0.82) translate(-512 -540)">
-  <g fill="#fff">
-    <path d="M378 470 C360 400 356 330 380 296 C404 290 452 330 486 378 Z"/>
-    <path d="M646 470 C664 400 668 330 644 296 C620 290 572 330 538 378 Z"/>
-    <ellipse cx="512" cy="520" rx="170" ry="150"/>
-  </g>
-  <g stroke="#000" stroke-width="16" stroke-linecap="round" fill="none">
-    <path d="M440 500 Q466 524 492 500"/><path d="M532 500 Q558 524 584 500"/>
-  </g>
-  <path d="M196 600 C190 570 210 548 240 548 H784 C814 548 834 570 828 600 L800 760 C796 786 774 804 748 804 H276 C250 804 228 786 224 760 Z" fill="#fff" stroke="#000" stroke-width="22"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g transform="translate(512 520) scale(0.74) translate(-540 -520)">
+<g fill="#fff"><path d="M232 420 V286 C232 264 248 248 270 248 H340 C354 248 362 254 368 264 L380 288 H400 V420 Z"/><path d="M300 372 C292 300 300 240 330 216 C366 212 412 262 442 318 Z"/><path d="M724 372 C732 300 724 240 694 216 C658 212 612 262 582 318 Z"/><path d="M220 382 C220 354 242 332 270 332 H754 C782 332 804 354 804 382 V738 C804 776 776 804 738 804 H286 C248 804 220 776 220 738 Z"/>
+<path d="M792 640 C826 600 846 556 852 512" stroke="#fff" stroke-width="64" stroke-linecap="round" fill="none"/><ellipse cx="862" cy="452" rx="62" ry="70" transform="rotate(18 862 452)"/></g>
+<ellipse cx="420" cy="548" rx="42" ry="50" fill="#000"/><ellipse cx="604" cy="548" rx="42" ry="50" fill="#000"/>
+<path d="M486 620 C494 656 530 656 538 620 Z" fill="#000"/></g></svg>

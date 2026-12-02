@@ -232,14 +232,14 @@ fun FileRow(f: File, info: String, selected: Boolean, selecting: Boolean, onOpen
     }
 }
 
-/** Empty state with the sleeping cat. */
+/** Empty state with the folder buddy, asleep. */
 @Composable
 fun Empty(theme: String, title: String, hint: String) {
     val c = MemoTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = 40.dp, start = 32.dp, end = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(
-            painterResource(if (theme == "scrapbook") R.drawable.cat_sleep_paper else R.drawable.cat_sleep_neo), null,
-            modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(),
+            painterResource(if (theme == "scrapbook") R.drawable.buddy_sleep_paper else R.drawable.buddy_sleep_neo), null,
+            modifier = Modifier.widthIn(max = 180.dp).fillMaxWidth(),
         )
         Text(title, color = c.primary, fontFamily = Fonts.script, fontSize = 30.sp)
         Text(hint, color = c.muted, fontFamily = Fonts.body, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))

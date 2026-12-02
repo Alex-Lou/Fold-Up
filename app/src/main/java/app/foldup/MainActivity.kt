@@ -130,8 +130,8 @@ private fun AccessScreen(theme: String, onChecked: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painterResource(if (theme == "scrapbook") R.drawable.cat_awake_paper else R.drawable.cat_awake_neo), null,
-            modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
+            painterResource(if (theme == "scrapbook") R.drawable.buddy_wave_paper else R.drawable.buddy_wave_neo), null,
+            modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth(),
         )
         Text("Bonjour !", color = c.primary, fontFamily = Fonts.script, fontSize = 40.sp)
         Spacer(Modifier.height(8.dp))
