@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d9a"/><stop offset=".52" stop-color="#a855f7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#4c1d95"/></linearGradient>
+  <radialGradient id="fur" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#fffdf8"/><stop offset=".7" stop-color="#fcecdc"/><stop offset="1" stop-color="#efd2b6"/></radialGradient>
+  <linearGradient id="earIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9ccb"/><stop offset="1" stop-color="#ffd6e8"/></linearGradient>
+  <radialGradient id="blush"><stop offset="0" stop-color="#ff9cc8" stop-opacity=".8"/><stop offset="1" stop-color="#ff9cc8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="hl" cx="30%" cy="20%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#ff3d9a" flood-opacity=".38"/></filter>
+</defs>
+<g transform="translate(512 520) scale(0.82) translate(-512 -540)">
+  <!-- folder back, with its tab -->
+  <path d="M220 330 C220 300 244 280 274 280 H420 C440 280 452 290 462 306 L480 336 H750 C780 336 804 360 804 390 V760 H220 Z" fill="url(#back)"/>
+  <!-- the cat peeking out -->
+  <g stroke="#5b4637" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M378 470 C360 400 356 330 380 296 C404 290 452 330 486 378" fill="url(#fur)"/>
+    <path d="M646 470 C664 400 668 330 644 296 C620 290 572 330 538 378" fill="url(#fur)"/>
+    <ellipse cx="512" cy="520" rx="170" ry="150" fill="url(#fur)"/>
+  </g>
+  <path d="M392 430 C382 392 382 352 394 330 C412 332 438 356 456 380 Z" fill="url(#earIn)"/>
+  <path d="M632 430 C642 392 642 352 630 330 C612 332 586 356 568 380 Z" fill="url(#earIn)"/>
+  <g stroke="#3a3350" stroke-width="12" stroke-linecap="round" fill="none">
+    <path d="M440 500 Q466 524 492 500"/>
+    <path d="M532 500 Q558 524 584 500"/>
+  </g>
+  <ellipse cx="430" cy="548" rx="34" ry="20" fill="url(#blush)"/>
+  <ellipse cx="594" cy="548" rx="34" ry="20" fill="url(#blush)"/>
+  <path d="M498 532 C498 522 526 522 526 532 C526 540 516 547 512 549 C508 547 498 540 498 532 Z" fill="#ff7fb2"/>
+  <!-- folder front -->
+  <g filter="url(#sh)">
+    <path d="M196 600 C190 570 210 548 240 548 H784 C814 548 834 570 828 600 L800 760 C796 786 774 804 748 804 H276 C250 804 228 786 224 760 Z" fill="url(#g)"/>
+  </g>
+  <path d="M196 600 C190 570 210 548 240 548 H784 C814 548 834 570 828 600 L800 760 C796 786 774 804 748 804 H276 C250 804 228 786 224 760 Z" fill="url(#hl)"/>
+  <!-- two paws over the edge -->
+  <g stroke="#5b4637" stroke-width="12" stroke-linejoin="round" fill="#fffaf3">
+    <path d="M410 556 C410 520 470 520 470 556 Z"/>
+    <path d="M554 556 C554 520 614 520 614 556 Z"/>
+  </g>
+</g>
+</svg>
