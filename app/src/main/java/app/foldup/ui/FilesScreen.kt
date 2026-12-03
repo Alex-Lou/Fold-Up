@@ -118,6 +118,7 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
 
     fun open(f: File) = when {
         f.isDirectory -> model.go(Screen.Folder(f))
+        model.pick != null -> model.pick.invoke(f)
         Names.extension(f) == "zip" -> zip = f
         !Storage.open(context, f) -> toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
         else -> Unit

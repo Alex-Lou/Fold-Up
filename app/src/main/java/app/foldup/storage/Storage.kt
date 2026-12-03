@@ -68,7 +68,7 @@ object Storage {
     fun mime(file: File): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(Names.extension(file)) ?: "application/octet-stream"
 
-    private fun uri(context: Context, file: File): Uri =
+    fun uri(context: Context, file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
     /** Open with the right app. Returns false when no app can open it. */

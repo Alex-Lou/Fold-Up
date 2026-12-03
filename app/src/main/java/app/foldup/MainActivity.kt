@@ -1,6 +1,8 @@
 package app.foldup
 
 import android.Manifest
+import android.content.ClipData
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +53,8 @@ import app.foldup.ui.CleanScreen
 import app.foldup.ui.FilesScreen
 import app.foldup.ui.Fonts
 import app.foldup.ui.HomeScreen
+import app.foldup.ui.IconBtn
+import app.foldup.ui.Icons
 import app.foldup.ui.ListSpec
 import app.foldup.ui.MemoClockTheme
 import app.foldup.ui.MemoTheme
@@ -55,15 +63,37 @@ import app.foldup.ui.Screen
 import app.foldup.ui.ToastState
 import app.foldup.ui.TrashScreen
 import app.foldup.files.FileOps
+import java.io.File
 
 class MainActivity : ComponentActivity() {
+    /** Another app asked for a file ("choose a file", e.g. Kit-nNote's "Ouvrir"). */
+    private val picking get() = intent?.action == Intent.ACTION_GET_CONTENT
+
+    /** Hand [file] back to the app that asked, read only, and close. */
+    private fun giveBack(file: File) {
+        val uri = Storage.uri(this, file)
+        val result = Intent()
+            .setDataAndType(uri, Storage.mime(file))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        result.clipData = ClipData.newRawUri(file.name, uri)
+        setResult(RESULT_OK, result)
+        finish()
+    }
+
+    /** The name of the app that asked for a file, for the banner. */
+    private fun askingApp(): String? = callingActivity?.packageName?.let { pkg ->
+        runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val ops = Ops(applicationContext)
+        val picking = picking
+        val asking = if (picking) askingApp() else null
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
-            val model = remember { AppModel() }
+            val model = remember { AppModel(pick = if (picking) ::giveBack else null) }
             val toast = remember { ToastState() }
             var access by remember { mutableStateOf(Storage.hasAccess(this)) }
             LifecycleResumeEffect(Unit) {
@@ -74,47 +104,68 @@ class MainActivity : ComponentActivity() {
 
             MemoClockTheme(settings.theme) {
                 AppBackground {
-                    Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                        if (!access) {
-                            AccessScreen(settings.theme) { access = Storage.hasAccess(this@MainActivity) }
-                        } else {
-                            val context = LocalContext.current
-                            when (val s = model.current) {
-                                Screen.Home -> HomeScreen(model, ops, settings, toast)
-                                is Screen.Folder -> FilesScreen(
-                                    remember(s.dir) {
-                                        ListSpec(
-                                            title = s.dir.name, dir = s.dir, emptyTitle = "Dossier vide…", emptyHint = "Touche le + pour y créer un dossier.",
-                                            load = { FileOps.list(s.dir, Prefs.settings.value.sort, Prefs.settings.value.ascending, Prefs.settings.value.showHidden) },
-                                        )
-                                    },
-                                    model, ops, settings, toast,
-                                )
-                                is Screen.Files -> FilesScreen(
-                                    remember(s.category) {
-                                        ListSpec(
-                                            title = s.category.label,
-                                            grid = s.category == Category.PHOTOS || s.category == Category.VIDEOS,
-                                            showPath = true, emptyTitle = "Rien par ici…",
-                                            load = { Media.list(context, s.category) },
-                                        )
-                                    },
-                                    model, ops, settings, toast,
-                                )
-                                is Screen.Search -> FilesScreen(
-                                    remember(s.query) {
-                                        ListSpec(title = "« ${s.query} »", showPath = true, emptyTitle = "Rien trouvé…", emptyHint = "Essaie un autre mot.", load = { Media.search(context, s.query) })
-                                    },
-                                    model, ops, settings, toast,
-                                )
-                                Screen.Clean -> CleanScreen(model, ops, toast)
-                                Screen.Trash -> TrashScreen(model, ops, settings.theme, toast)
+                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                        if (picking) PickBanner(asking) { finish() }
+                        Box(Modifier.fillMaxSize()) {
+                            if (!access) {
+                                AccessScreen(settings.theme) { access = Storage.hasAccess(this@MainActivity) }
+                            } else {
+                                val context = LocalContext.current
+                                when (val s = model.current) {
+                                    Screen.Home -> HomeScreen(model, ops, settings, toast)
+                                    is Screen.Folder -> FilesScreen(
+                                        remember(s.dir) {
+                                            ListSpec(
+                                                title = s.dir.name, dir = s.dir, emptyTitle = "Dossier vide…", emptyHint = "Touche le + pour y créer un dossier.",
+                                                load = { FileOps.list(s.dir, Prefs.settings.value.sort, Prefs.settings.value.ascending, Prefs.settings.value.showHidden) },
+                                            )
+                                        },
+                                        model, ops, settings, toast,
+                                    )
+                                    is Screen.Files -> FilesScreen(
+                                        remember(s.category) {
+                                            ListSpec(
+                                                title = s.category.label,
+                                                grid = s.category == Category.PHOTOS || s.category == Category.VIDEOS,
+                                                showPath = true, emptyTitle = "Rien par ici…",
+                                                load = { Media.list(context, s.category) },
+                                            )
+                                        },
+                                        model, ops, settings, toast,
+                                    )
+                                    is Screen.Search -> FilesScreen(
+                                        remember(s.query) {
+                                            ListSpec(title = "« ${s.query} »", showPath = true, emptyTitle = "Rien trouvé…", emptyHint = "Essaie un autre mot.", load = { Media.search(context, s.query) })
+                                        },
+                                        model, ops, settings, toast,
+                                    )
+                                    Screen.Clean -> CleanScreen(model, ops, toast)
+                                    Screen.Trash -> TrashScreen(model, ops, settings.theme, toast)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Shown while another app waits for a file: what to do, and a way out. */
+@Composable
+private fun PickBanner(asking: String?, onCancel: () -> Unit) {
+    val c = MemoTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
+            .background(c.surface).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (asking != null) "Choisis un fichier pour $asking" else "Choisis un fichier",
+            color = c.primary, fontFamily = Fonts.body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+            modifier = Modifier.weight(1f),
+        )
+        IconBtn(Icons.x, "Annuler", onCancel)
     }
 }
 

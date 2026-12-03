@@ -147,7 +147,8 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
                     item { SectionLabel("Récents") }
                     items(d.recent, key = { "r" + it.file.absolutePath }) { item ->
                         FileRow(item.file, item.info, selected = false, selecting = false, onOpen = {
-                            if (!Storage.open(context, item.file)) toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
+                            if (model.pick != null) model.pick.invoke(item.file)
+                            else if (!Storage.open(context, item.file)) toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
                         }, onToggle = { model.go(Screen.Folder(item.file.parentFile!!)) })
                     }
                 }

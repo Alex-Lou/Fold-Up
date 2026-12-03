@@ -20,8 +20,12 @@ sealed interface Screen {
 /** Files waiting to be pasted somewhere: copied or moved. */
 data class Clipboard(val files: List<File>, val move: Boolean)
 
-/** The app's navigation and selection, observed by Compose. */
-class AppModel {
+/**
+ * The app's navigation and selection, observed by Compose.
+ * [pick] is set when another app asked for a file ("choose a file"):
+ * touching a file then hands it back instead of opening it.
+ */
+class AppModel(val pick: ((File) -> Unit)? = null) {
     val stack = mutableStateListOf<Screen>(Screen.Home)
     val current: Screen get() = stack.last()
 
