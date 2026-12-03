@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -37,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +100,16 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
             val files = if (spec.dir != null && !query.isNullOrBlank()) FileOps.search(spec.dir, query, settings.showHidden) else spec.load()
             files.map { Item(it, subtitle(it, spec.showPath || !query.isNullOrBlank())) }
         }
+    }
+
+    // A new list for each folder (as before), scrolled once to the file another app asked to show.
+    val listState = rememberSaveable(spec, saver = LazyListState.Saver) { LazyListState() }
+    LaunchedEffect(items) {
+        val focus = model.focus ?: return@LaunchedEffect
+        val list = items ?: return@LaunchedEffect
+        model.focus = null
+        val i = list.indexOfFirst { it.file == focus }
+        if (i >= 0) listState.scrollToItem(i)
     }
 
     fun result(r: OpResult) = when (r) {
@@ -167,7 +179,7 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
                         GridCell(item.file, item.file in model.selection, selecting, { open(item.file) }, { model.toggle(item.file) })
                     }
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(bottom = 160.dp)) {
+                else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 160.dp)) {
                     items(list, key = { it.file.absolutePath }) { item ->
                         FileRow(
                             item.file, item.info, item.file in model.selection, selecting,
