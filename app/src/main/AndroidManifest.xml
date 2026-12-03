@@ -41,6 +41,12 @@
                 <category android:name="android.intent.category.OPENABLE" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- Other apps can ask Fold-Up to show one of their files (MemoChat's "Voir dans
+                 Fold-Up"): its folder opens with it selected. See files/ShowFile. -->
+            <intent-filter>
+                <action android:name="app.foldup.action.SHOW_FILE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Hands files to other apps (open, share) as content:// links. -->

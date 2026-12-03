@@ -33,6 +33,9 @@ class AppModel(val pick: ((File) -> Unit)? = null) {
     val selection = mutableStateListOf<File>()
     var clipboard by mutableStateOf<Clipboard?>(null)
 
+    /** A file another app asked to show (ShowFile): its folder's list scrolls to it, once. */
+    var focus by mutableStateOf<File?>(null)
+
     fun go(s: Screen) {
         selection.clear()
         stack.add(s)
