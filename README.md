@@ -55,6 +55,16 @@ donnée une fois dans les réglages ; l'app y emmène. Android 8–10 : la
 permission de stockage classique. Comme pour tous les gestionnaires de
 fichiers, `Android/data` et `Android/obb` restent fermés par Android.
 
+## Avec les autres applis
+
+- **Choisir un fichier** : une appli qui demande un fichier (`GET_CONTENT`)
+  peut passer par Fold-Up ; le fichier touché lui est rendu, en lecture seule.
+- **Montrer un fichier** : une appli (MemoChat, « Voir dans Fold-Up ») envoie
+  l'action `app.foldup.action.SHOW_FILE` avec le chemin absolu dans l'extra
+  `app.foldup.extra.PATH`. Fold-Up ouvre son dossier, le fichier sélectionné
+  (prêt pour Ouvrir avec…, Partager, Déplacer…). Seul un chemin dans un
+  stockage du téléphone est suivi (`files/ShowFile.kt`) ; sinon, l'accueil.
+
 ## Développer
 
 ```bash

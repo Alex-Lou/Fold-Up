@@ -63,6 +63,7 @@ import app.foldup.ui.Screen
 import app.foldup.ui.ToastState
 import app.foldup.ui.TrashScreen
 import app.foldup.files.FileOps
+import app.foldup.files.ShowFile
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -86,6 +87,12 @@ class MainActivity : ComponentActivity() {
         finish()
     }
 
+    /** Another app asked to show one of its files (MemoChat's "Voir dans Fold-Up"). */
+    private fun shown(): ShowFile.Target? =
+        if (intent?.action == ShowFile.ACTION) {
+            ShowFile.resolve(intent.getStringExtra(ShowFile.EXTRA_PATH), Storage.volumes(this).map { it.root })
+        } else null
+
     /** The name of the app that asked for a file, for the banner. */
     private fun askingApp(): String? = callingActivity?.packageName?.let { pkg ->
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -97,12 +104,20 @@ class MainActivity : ComponentActivity() {
         val ops = Ops(applicationContext)
         val picking = picking
         val asking = if (picking) askingApp() else null
+        val shown = shown()
         // WuOS's "Photos" button: start on all the photos (not on a rotation).
         val openPhotos = savedInstanceState == null && intent?.getStringExtra(EXTRA_OPEN) == OPEN_PHOTOS
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
             val model = remember {
-                AppModel(pick = if (picking) ::giveBack else null).apply { if (openPhotos) go(Screen.Files(Category.PHOTOS)) }
+                AppModel(pick = if (picking) ::giveBack else null).also { m ->
+                    // Its folder, above Home (Back leads there), the file selected: ready to act on.
+                    shown?.let { t ->
+                        m.go(Screen.Folder(t.dir))
+                        t.file?.let { m.selection.add(it); m.focus = it }
+                    }
+                    if (shown == null && openPhotos) m.go(Screen.Files(Category.PHOTOS))
+                }
             }
             val toast = remember { ToastState() }
             var access by remember { mutableStateOf(Storage.hasAccess(this)) }
