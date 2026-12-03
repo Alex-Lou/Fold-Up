@@ -10,6 +10,8 @@ import java.io.File
 
 data class Settings(
     val theme: String = "neo",
+    /** Follow WuOS's theme and fonts when WuOS is there (else [theme]). */
+    val followWuos: Boolean = true,
     val sort: FileOps.Sort = FileOps.Sort.NAME,
     val ascending: Boolean = true,
     val showHidden: Boolean = false,
@@ -34,6 +36,7 @@ object Prefs {
         } else defaultFavorites()
         _settings.value = Settings(
             theme = p.getString("theme", "neo") ?: "neo",
+            followWuos = p.getBoolean("followWuos", true),
             sort = runCatching { FileOps.Sort.valueOf(p.getString("sort", "NAME")!!) }.getOrDefault(FileOps.Sort.NAME),
             ascending = p.getBoolean("ascending", true),
             showHidden = p.getBoolean("showHidden", false),
@@ -54,6 +57,7 @@ object Prefs {
         _settings.value = s
         appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString("theme", s.theme)
+            .putBoolean("followWuos", s.followWuos)
             .putString("sort", s.sort.name)
             .putBoolean("ascending", s.ascending)
             .putBoolean("showHidden", s.showHidden)

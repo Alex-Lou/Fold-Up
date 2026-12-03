@@ -1,5 +1,6 @@
 package app.foldup.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.foldup.wu.WuLook
 import app.foldup.R
 import app.foldup.files.Names
 import app.foldup.state.Prefs
@@ -90,13 +92,27 @@ fun IconBtn(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color =
     ) { Icon(icon, label, tint = if (enabled) tint else tint.copy(alpha = 0.35f), modifier = Modifier.size(22.dp)) }
 }
 
+/** Night → paper → WuOS's theme (when WuOS is there) → night. */
 @Composable
 fun ThemeToggle(theme: String) {
-    IconBtn(
-        if (theme == "neo") Icons.sun else Icons.moon,
-        if (theme == "neo") "Passer au thème papier" else "Passer au thème nuit",
-        { Prefs.update { it.copy(theme = if (theme == "neo") "scrapbook" else "neo") } },
-    )
+    val wuThere = WuLook.look != null
+    val follow = Prefs.settings.value.followWuos && wuThere
+    val (icon, label) = when {
+        follow -> Icons.moon to "Thème de WuOS ; passer au thème nuit"
+        theme == "neo" -> Icons.sun to "Passer au thème papier"
+        wuThere -> Icons.link to "Suivre le thème de WuOS"
+        else -> Icons.moon to "Passer au thème nuit"
+    }
+    IconBtn(icon, label, {
+        Prefs.update {
+            when {
+                follow -> it.copy(followWuos = false, theme = "neo")
+                theme == "neo" -> it.copy(followWuos = false, theme = "scrapbook")
+                wuThere -> it.copy(followWuos = true)
+                else -> it.copy(followWuos = false, theme = "neo")
+            }
+        }
+    })
 }
 
 /** A small uppercase section label (as Kit-nNote's "ÉPINGLÉES"). */
@@ -307,7 +323,12 @@ fun UpdatePill() {
     Row(
         Modifier.padding(start = 16.dp, top = 4.dp).clip(CircleShape).background(c.surface).border(1.dp, c.border, CircleShape)
             .clickable(role = Role.Button) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateCheck.APK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Through WuOS (it downloads, Android asks « Mettre à jour ? »); else the browser.
+                try {
+                    context.startActivity(Intent("app.wuos.action.UPDATE_APP").setPackage("app.wuos").putExtra("package", context.packageName))
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateCheck.APK_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
             }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

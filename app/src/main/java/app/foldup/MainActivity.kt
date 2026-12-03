@@ -57,6 +57,7 @@ import app.foldup.ui.IconBtn
 import app.foldup.ui.Icons
 import app.foldup.ui.ListSpec
 import app.foldup.ui.MemoClockTheme
+import app.foldup.wu.WuLook
 import app.foldup.ui.MemoTheme
 import app.foldup.ui.PillButton
 import app.foldup.ui.Screen
@@ -98,6 +99,11 @@ class MainActivity : ComponentActivity() {
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
     }
 
+    override fun onResume() {
+        super.onResume()
+        WuLook.refresh(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -127,7 +133,7 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler(enabled = model.selection.isNotEmpty() || model.stack.size > 1) { model.back() }
 
-            MemoClockTheme(settings.theme) {
+            MemoClockTheme(settings.theme, settings.followWuos) {
                 AppBackground {
                     Column(Modifier.fillMaxSize().statusBarsPadding()) {
                         if (picking) PickBanner(asking) { finish() }
