@@ -14,6 +14,8 @@ MemoClock. Pas de pub, pas de compte, pas de menus à rallonge.
   proposent les dossiers usuels en un tap (derniers utilisés, favoris,
   Téléchargements, Documents, Images, Appareil photo, Musique, Vidéos), ou
   « Autre dossier… » : l'ouvrir puis « Coller ici ».
+- **Depuis WuOS** : le bouton « Photos » de son accueil ouvre Fold-Up
+  directement sur toutes les photos.
 - **Corbeille** 30 jours, **Faire de la place** (plus gros fichiers, doublons
   exacts), **ZIP** (voir, extraire, compresser).
 

@@ -66,6 +66,12 @@ import app.foldup.files.FileOps
 import java.io.File
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Extra another app (WuOS) sets to open a screen directly: [OPEN_PHOTOS]. */
+        const val EXTRA_OPEN = "app.foldup.extra.OPEN"
+        const val OPEN_PHOTOS = "photos"
+    }
+
     /** Another app asked for a file ("choose a file", e.g. Kit-nNote's "Ouvrir"). */
     private val picking get() = intent?.action == Intent.ACTION_GET_CONTENT
 
@@ -91,9 +97,13 @@ class MainActivity : ComponentActivity() {
         val ops = Ops(applicationContext)
         val picking = picking
         val asking = if (picking) askingApp() else null
+        // WuOS's "Photos" button: start on all the photos (not on a rotation).
+        val openPhotos = savedInstanceState == null && intent?.getStringExtra(EXTRA_OPEN) == OPEN_PHOTOS
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
-            val model = remember { AppModel(pick = if (picking) ::giveBack else null) }
+            val model = remember {
+                AppModel(pick = if (picking) ::giveBack else null).apply { if (openPhotos) go(Screen.Files(Category.PHOTOS)) }
+            }
             val toast = remember { ToastState() }
             var access by remember { mutableStateOf(Storage.hasAccess(this)) }
             LifecycleResumeEffect(Unit) {
