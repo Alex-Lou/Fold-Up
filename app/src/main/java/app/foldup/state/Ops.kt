@@ -72,6 +72,7 @@ class Ops(private val context: Context) {
                 }
                 _busy.value = null
                 _version.value++
+                error?.let { app.foldup.wu.WuJournal.warn(context, "$label : $it") }
                 onResult(
                     error?.let { OpResult.Failed(if (produced.isEmpty()) it else "${produced.size} fait(s), puis : $it") }
                         ?: OpResult.Ok(message(produced.size), undo?.let { u -> { u(produced) } }),
