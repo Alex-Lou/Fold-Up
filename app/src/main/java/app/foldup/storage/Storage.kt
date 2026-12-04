@@ -65,8 +65,11 @@ object Storage {
             .maxByOrNull { it.path.length } ?: Environment.getExternalStorageDirectory()
     }
 
-    fun mime(file: File): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(Names.extension(file)) ?: "application/octet-stream"
+    fun mime(file: File): String = app.foldup.files.Readable.textMime(file)
+        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(Names.extension(file)) ?: "application/octet-stream"
+
+    /** Kit-nNote, our notes app: text files open there directly when it is installed. */
+    private const val KIT_N_NOTE = "app.kitnnote.notes"
 
     fun uri(context: Context, file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -76,6 +79,14 @@ object Storage {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri(context, file), mime(file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        // A text file: straight into Kit-nNote (« Ouvrir avec » still offers the others).
+        if (app.foldup.files.Readable.textMime(file) != null) {
+            try {
+                context.startActivity(Intent(intent).setPackage(KIT_N_NOTE)); return true
+            } catch (_: ActivityNotFoundException) {
+                // Not installed: Android's usual choice below.
+            }
+        }
         return try {
             context.startActivity(intent); true
         } catch (_: ActivityNotFoundException) {

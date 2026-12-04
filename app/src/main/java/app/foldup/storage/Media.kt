@@ -75,6 +75,13 @@ object Media {
     fun recent(context: Context, limit: Int = 24): List<File> =
         query(context, null, null, "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC", limit)
 
+    /** The text files (.txt, .md, .log…), newest first: what Kit-nNote asks for. */
+    fun texts(context: Context, limit: Int = 30): List<File> {
+        val exts = app.foldup.files.Readable.EXTENSIONS.toList()
+        val where = exts.joinToString(" OR ") { "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?" }
+        return query(context, where, exts.map { "%.$it" }.toTypedArray(), "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC", limit)
+    }
+
     fun biggest(context: Context, limit: Int = 60): List<File> =
         query(context, "${MediaStore.Files.FileColumns.SIZE} > ?", arrayOf("${1024 * 1024}"), "${MediaStore.Files.FileColumns.SIZE} DESC", limit)
 

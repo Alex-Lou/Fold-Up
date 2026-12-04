@@ -23,9 +23,15 @@ data class Clipboard(val files: List<File>, val move: Boolean)
 /**
  * The app's navigation and selection, observed by Compose.
  * [pick] is set when another app asked for a file ("choose a file"):
- * touching a file then hands it back instead of opening it.
+ * touching a file then hands it back instead of opening it. [accepts]:
+ * the files that app can take (the others are not shown); [texts]: it asked
+ * only for text (Kit-nNote), the recent texts come first.
  */
-class AppModel(val pick: ((File) -> Unit)? = null) {
+class AppModel(
+    val pick: ((File) -> Unit)? = null,
+    val accepts: (File) -> Boolean = { true },
+    val texts: Boolean = false,
+) {
     val stack = mutableStateListOf<Screen>(Screen.Home)
     val current: Screen get() = stack.last()
 

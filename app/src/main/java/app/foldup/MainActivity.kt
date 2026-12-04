@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.foldup.files.Readable
 import app.foldup.state.Ops
 import app.foldup.state.Prefs
 import app.foldup.storage.Category
@@ -94,6 +95,10 @@ class MainActivity : ComponentActivity() {
             ShowFile.resolve(intent.getStringExtra(ShowFile.EXTRA_PATH), Storage.volumes(this).map { it.root })
         } else null
 
+    /** The types asked: the intent's, and its list of several (EXTRA_MIME_TYPES). */
+    private fun askedTypes(): List<String> =
+        (listOfNotNull(intent?.type) + intent?.getStringArrayExtra(Intent.EXTRA_MIME_TYPES).orEmpty()).distinct()
+
     /** The name of the app that asked for a file, for the banner. */
     private fun askingApp(): String? = callingActivity?.packageName?.let { pkg ->
         runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
@@ -110,13 +115,19 @@ class MainActivity : ComponentActivity() {
         val ops = Ops(applicationContext)
         val picking = picking
         val asking = if (picking) askingApp() else null
+        // The types the asking app can take (Kit-nNote: texts only).
+        val asked = if (picking) askedTypes() else emptyList()
         val shown = shown()
         // WuOS's "Photos" button: start on all the photos (not on a rotation).
         val openPhotos = savedInstanceState == null && intent?.getStringExtra(EXTRA_OPEN) == OPEN_PHOTOS
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
             val model = remember {
-                AppModel(pick = if (picking) ::giveBack else null).also { m ->
+                AppModel(
+                    pick = if (picking) ::giveBack else null,
+                    accepts = { f -> !picking || Readable.accepts(asked, Storage.mime(f)) },
+                    texts = picking && Readable.onlyText(asked),
+                ).also { m ->
                     // Its folder, above Home (Back leads there), the file selected: ready to act on.
                     shown?.let { t ->
                         m.go(Screen.Folder(t.dir))

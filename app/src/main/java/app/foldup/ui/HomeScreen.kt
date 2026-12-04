@@ -91,7 +91,9 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
             HomeData(
                 volumes = volumes,
                 stats = Category.entries.associateWith { Media.stats(context, it) },
-                recent = Media.recent(context, 12).map { Item(it, subtitle(it, showPath = true)) },
+                // Asked for texts (Kit-nNote): the recent texts instead.
+                recent = (if (model.texts) Media.texts(context) else Media.recent(context, 12).filter(model.accepts))
+                    .map { Item(it, subtitle(it, showPath = true)) },
                 trashCount = volumes.sumOf { runCatching { ops.trashFor(it.root).list().size }.getOrDefault(0) },
             )
         }
@@ -123,6 +125,18 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
 
             val d = data
             if (d != null) {
+                // Asked for a text (Kit-nNote): the recent texts first, one touch away.
+                if (model.texts) {
+                    item { SectionLabel("Textes récents") }
+                    if (d.recent.isEmpty()) item {
+                        Text("Aucun fichier texte trouvé : parcours un dossier ci-dessous.", color = c.muted, fontFamily = Fonts.body, fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 20.dp))
+                    }
+                    items(d.recent, key = { "t" + it.file.absolutePath }) { item ->
+                        FileRow(item.file, item.info, selected = false, selecting = false, onOpen = { model.pick?.invoke(item.file) },
+                            onToggle = { model.go(Screen.Folder(item.file.parentFile!!)) })
+                    }
+                }
                 items(d.volumes, key = { it.root.path }) { v ->
                     VolumeCard(v, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), onOpen = { model.go(Screen.Folder(v.root)) }, onClean = if (!v.removable) ({ model.go(Screen.Clean) }) else null)
                 }
@@ -133,7 +147,9 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
                 item { SectionLabel("Catégories") }
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Category.entries.chunked(2).forEach { row ->
+                        // For a text: only where texts are (no photos, videos, music, APK).
+                        val shown = if (model.texts) listOf(Category.DOCUMENTS, Category.DOWNLOADS) else Category.entries
+                        shown.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 row.forEach { cat ->
                                     CategoryTile(cat, d.stats[cat], Modifier.weight(1f)) { model.go(Screen.Files(cat)) }
@@ -143,7 +159,7 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
                     }
                 }
 
-                if (d.recent.isNotEmpty()) {
+                if (d.recent.isNotEmpty() && !model.texts) {
                     item { SectionLabel("Récents") }
                     items(d.recent, key = { "r" + it.file.absolutePath }) { item ->
                         FileRow(item.file, item.info, selected = false, selecting = false, onOpen = {

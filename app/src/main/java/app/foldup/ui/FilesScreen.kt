@@ -98,7 +98,8 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
         val query = filter
         items = withContext(Dispatchers.IO) {
             val files = if (spec.dir != null && !query.isNullOrBlank()) FileOps.search(spec.dir, query, settings.showHidden) else spec.load()
-            files.map { Item(it, subtitle(it, spec.showPath || !query.isNullOrBlank())) }
+            // Chosen for another app: only what it can take (folders always, to go through).
+            files.filter { it.isDirectory || model.accepts(it) }.map { Item(it, subtitle(it, spec.showPath || !query.isNullOrBlank())) }
         }
     }
 

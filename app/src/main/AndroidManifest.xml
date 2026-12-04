@@ -19,6 +19,7 @@
     <!-- WuOS, our launcher: its theme (« Suivre WuOS ») and « Mettre à jour » through it. -->
     <queries>
         <package android:name="app.wuos" />
+        <package android:name="app.kitnnote.notes" />
     </queries>
 
     <application
