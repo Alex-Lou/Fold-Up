@@ -103,6 +103,9 @@ fun HomeScreen(model: AppModel, ops: Ops, settings: Settings, toast: ToastState)
         LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
             item {
                 TopBar("Fold-Up", onBack = null) {
+                    var updating by remember { mutableStateOf(false) }
+                    IconBtn(Icons.update, "Vérifier les mises à jour", { updating = true })
+                    if (updating) UpdateDialog { updating = false }
                     IconBtn(Icons.trash, "Corbeille", { model.go(Screen.Trash) })
                     ThemeToggle(settings.theme)
                 }
