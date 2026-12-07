@@ -90,10 +90,40 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Another app asked to show one of its files (MemoChat's "Voir dans Fold-Up"). */
-    private fun shown(): ShowFile.Target? =
-        if (intent?.action == ShowFile.ACTION) {
-            ShowFile.resolve(intent.getStringExtra(ShowFile.EXTRA_PATH), Storage.volumes(this).map { it.root })
-        } else null
+    private fun shown(): ShowFile.Target? {
+        val roots = Storage.volumes(this).map { it.root }
+        val downloads = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+        return when (intent?.action) {
+            ShowFile.ACTION -> ShowFile.resolve(intent.getStringExtra(ShowFile.EXTRA_PATH), roots)
+            // Android's downloads notification: the Download folder.
+            android.app.DownloadManager.ACTION_VIEW_DOWNLOADS -> ShowFile.resolve(downloads.path, roots)
+            // A file to open: where it is, found from its link; else the Download folder (where downloads land).
+            Intent.ACTION_VIEW -> runCatching { pathOf(intent.data) }.getOrNull()?.let { ShowFile.resolve(it, roots) }
+                ?: ShowFile.resolve(downloads.path, roots)
+            else -> null
+        }
+    }
+
+    /**
+     * The real path behind a link another app gave: a file:// path as it is; a content:// link by
+     * its « _data » column when the app shares it, else by its name in the Download folder (Nyx's
+     * downloads). Null when it can't be found (only a copy could be read then).
+     */
+    private fun pathOf(uri: android.net.Uri?): String? {
+        if (uri == null) return null
+        if (uri.scheme == "file") return uri.path
+        if (uri.scheme != "content") return null
+        contentResolver.query(uri, null, null, null, null)?.use { c ->
+            if (!c.moveToFirst()) return null
+            c.getColumnIndex("_data").takeIf { it >= 0 }?.let { i -> c.getString(i)?.takeIf { it.startsWith("/") && File(it).exists() }?.let { return it } }
+            val name = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { c.getString(it) }
+            if (!name.isNullOrBlank() && '/' !in name) {
+                val inDownloads = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), name)
+                if (inDownloads.exists()) return inDownloads.path
+            }
+        }
+        return null
+    }
 
     /** The types asked: the intent's, and its list of several (EXTRA_MIME_TYPES). */
     private fun askedTypes(): List<String> =

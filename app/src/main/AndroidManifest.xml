@@ -53,6 +53,21 @@
                 <action android:name="app.foldup.action.SHOW_FILE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- A file to open (Nyx's « Ouvrir » after a download, any app's file): Fold-Up shows it in
+                 its folder, selected, to open it with the right app from there. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <!-- Android's « Téléchargement terminé » notification (and « Voir les téléchargements »):
+                 Fold-Up can be the one chosen, « Toujours » making it the default. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_DOWNLOADS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Hands files to other apps (open, share) as content:// links. -->
