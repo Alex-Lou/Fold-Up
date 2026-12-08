@@ -14,12 +14,20 @@ on:
       - 'README.md'
       - '.github/workflows/landing.yml'
   workflow_dispatch:
+    # Only rebuild.yml fills it (« Revenir à une version » from WuOS's Tour de
+    # contrôle): that older commit is built under this run's number. Empty: as always.
+    inputs:
+      commit:
+        description: 'Build this commit instead (empty: as always)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}${{ inputs.commit && format('-{0}', inputs.commit) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +46,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }} # empty: the usual commit
 
       - uses: actions/setup-java@v4
         with:
@@ -79,12 +89,12 @@ jobs:
         with:
           tag_name: ${{ steps.apk.outputs.tag }}
           name: Fold-Up ${{ steps.apk.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ inputs.commit || github.sha }}
           prerelease: ${{ github.ref_name != github.event.repository.default_branch }}
           make_latest: ${{ github.ref_name == github.event.repository.default_branch }}
           files: Fold-Up.apk
           body: |
-            Build ${{ github.run_number }} depuis `${{ github.ref_name }}` @ `${{ github.sha }}`.
+            Build ${{ github.run_number }} depuis `${{ github.ref_name }}` @ `${{ inputs.commit || github.sha }}`.
             S'installe par-dessus la version existante ; tes fichiers ne sont pas touchés.
 
       # Our server (apps.memocat.fr, read by WuOS): the APK first, then its
@@ -120,6 +130,15 @@ jobs:
           cat out/latest.json
           # Sent as a folder: rsync creates $folder/ on the first run.
           rsync -e "$ssh_cmd" -r out/apk/ "$to:$folder/"
+          # WuOS's « Tour de contrôle »: when the owner put Fold-Up « sous contrôle »
+          # (foldup/channels/controlled on our server), latest.json is written only
+          # there (promote.yml) and the APKs are pruned there. Otherwise, as always.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' https://apps.memocat.fr/foldup/channels/controlled || true)
+          if [ "$code" != 404 ]; then
+            echo "Fold-Up sous contrôle (HTTP $code): the APK only, latest.json is the Tour de contrôle's"
+            rm -f ~/.ssh/apps
+            exit 0
+          fi
           rsync -e "$ssh_cmd" out/latest.json "$to:$folder/latest.json"
           # Older APKs: all but the last 3 go (a failure here only warns).
           old=$(rsync -e "$ssh_cmd" --list-only "$to:$folder/" | awk '{print $NF}' | grep -E "^$name-[0-9]+\.apk$" | sort -t- -k2 -n | head -n -3 || true)

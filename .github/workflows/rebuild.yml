@@ -1,0 +1,35 @@
+name: Rebuild an older commit
+
+# « Revenir à une version », asked by WuOS's « Tour de contrôle » (its
+# rollback.yml, with the token TOWER_DISPATCH_TOKEN), or by hand: android.yml is
+# started again on the default branch with that commit's code. Its run number
+# (the build number) only grows, so the rebuild is a NEW, higher build,
+# published as its usual release; WuOS's mirror then copies it to our server
+# and sends it where the Tour de contrôle asked. Never runs unless started.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'The commit to rebuild (full SHA)'
+        type: string
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start android.yml on that commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if ! printf '%s' "$COMMIT" | grep -qE '^[0-9a-f]{40}$'; then echo "::error::« $COMMIT » is not a full commit SHA"; exit 1; fi
+          gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT" --jq .sha > /dev/null || { echo "::error::commit $COMMIT not found"; exit 1; }
+          gh workflow run android.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH" -f commit="$COMMIT"
+          echo "Reconstruction de $COMMIT demandée (android.yml, nouveau numéro de build)" >> "$GITHUB_STEP_SUMMARY"
