@@ -66,6 +66,8 @@ object Storage {
     }
 
     fun mime(file: File): String = app.foldup.files.Readable.textMime(file)
+        // Not in every Android's table: without it, WuTorrent is not offered for a .torrent.
+        ?: "application/x-bittorrent".takeIf { Names.extension(file).equals("torrent", ignoreCase = true) }
         ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(Names.extension(file)) ?: "application/octet-stream"
 
     /** Kit-nNote, our notes app: text files open there directly when it is installed. */

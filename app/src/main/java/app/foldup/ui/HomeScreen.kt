@@ -248,7 +248,22 @@ private fun CategoryTile(cat: Category, stats: CategoryStats?, modifier: Modifie
 @Composable
 private fun Favorites(settings: Settings, model: AppModel, toast: ToastState) {
     val c = MemoTheme.colors
-    val favs = settings.favorites.map(::File).filter { it.isDirectory }
+    // WuTorrent's downloads: always pinned first, as soon as the folder exists.
+    val torrents = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "WuTorrent")
+        .takeIf { it.isDirectory }
+    val favs = settings.favorites.map(::File).filter { it.isDirectory && it != torrents }
+    if (torrents != null) {
+        Row(
+            Modifier.padding(start = 16.dp, bottom = if (favs.isEmpty()) 0.dp else 8.dp).clip(CircleShape).background(c.surface)
+                .clickable(onClickLabel = "Ouvrir les téléchargements de WuTorrent") { model.go(Screen.Folder(torrents)) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.download, null, tint = c.primary, modifier = Modifier.size(16.dp))
+            Text("Torrents", color = c.text, fontFamily = Fonts.body, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+        if (favs.isEmpty()) return
+    }
     if (favs.isEmpty()) {
         Text("Touche ☆ dans un dossier pour l'épingler ici.", color = c.muted, fontFamily = Fonts.body, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
         return
