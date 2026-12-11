@@ -1,5 +1,6 @@
 package app.foldup.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,12 +130,15 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
         if (move) ops.move(files, dir, done) else ops.copy(files, dir, done)
     }
 
-    fun open(f: File) = when {
-        f.isDirectory -> model.go(Screen.Folder(f))
-        model.pick != null -> model.pick.invoke(f)
-        Names.extension(f) == "zip" -> zip = f
-        !Storage.open(context, f) -> toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
-        else -> Unit
+    fun open(f: File) {
+        model.highlighted.remove(f) // opened once: no longer outlined
+        when {
+            f.isDirectory -> model.go(Screen.Folder(f))
+            model.pick != null -> model.pick.invoke(f)
+            Names.extension(f) == "zip" -> zip = f
+            !Storage.open(context, f) -> toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
+            else -> Unit
+        }
     }
 
     val selecting = model.selection.isNotEmpty()
@@ -177,7 +181,7 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(list, key = { it.file.absolutePath }) { item ->
-                        GridCell(item.file, item.file in model.selection, selecting, { open(item.file) }, { model.toggle(item.file) })
+                        GridCell(item.file, item.file in model.selection, selecting, { open(item.file) }, { model.toggle(item.file) }, highlighted = item.file in model.highlighted)
                     }
                 }
                 else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 160.dp)) {
@@ -186,6 +190,7 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
                             item.file, item.info, item.file in model.selection, selecting,
                             onOpen = { open(item.file) }, onToggle = { model.toggle(item.file) },
                             favorite = item.file.isDirectory && item.file.absolutePath in settings.favorites,
+                            highlighted = item.file in model.highlighted,
                         )
                     }
                 }
@@ -255,10 +260,11 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
 /** Photos and videos as a grid of thumbnails. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GridCell(f: File, selected: Boolean, selecting: Boolean, onOpen: () -> Unit, onToggle: () -> Unit) {
+private fun GridCell(f: File, selected: Boolean, selecting: Boolean, onOpen: () -> Unit, onToggle: () -> Unit, highlighted: Boolean = false) {
     val c = MemoTheme.colors
     Box(
         Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp))
+            .then(if (highlighted && !selected) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)) else Modifier)
             .combinedClickable(onClick = { if (selecting) onToggle() else onOpen() }, onLongClick = onToggle),
     ) {
         Box(Modifier.fillMaxSize()) { FileIconFill(f) }

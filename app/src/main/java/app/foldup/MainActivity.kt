@@ -158,10 +158,10 @@ class MainActivity : ComponentActivity() {
                     accepts = { f -> !picking || Readable.accepts(asked, Storage.mime(f)) },
                     texts = picking && Readable.onlyText(asked),
                 ).also { m ->
-                    // Its folder, above Home (Back leads there), the file selected: ready to act on.
+                    // Its folder, above Home (Back leads there), the file outlined: one tap opens it.
                     shown?.let { t ->
                         m.go(Screen.Folder(t.dir))
-                        t.file?.let { m.selection.add(it); m.focus = it }
+                        t.file?.let { m.highlighted.add(it); m.focus = it }
                     }
                     if (shown == null && openPhotos) m.go(Screen.Files(Category.PHOTOS))
                 }

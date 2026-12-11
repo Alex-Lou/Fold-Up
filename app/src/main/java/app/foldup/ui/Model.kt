@@ -42,6 +42,9 @@ class AppModel(
     /** A file another app asked to show (ShowFile): its folder's list scrolls to it, once. */
     var focus by mutableStateOf<File?>(null)
 
+    /** Files another app handed over: outlined (not selected) until each is opened once. */
+    val highlighted = mutableStateListOf<File>()
+
     fun go(s: Screen) {
         selection.clear()
         stack.add(s)

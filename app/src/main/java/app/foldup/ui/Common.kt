@@ -219,14 +219,16 @@ fun subtitle(f: File, showPath: Boolean = false): String {
 /** One file or folder: tap opens, long-press selects (then taps toggle). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FileRow(f: File, info: String, selected: Boolean, selecting: Boolean, onOpen: () -> Unit, onToggle: () -> Unit, favorite: Boolean = false) {
+fun FileRow(f: File, info: String, selected: Boolean, selecting: Boolean, onOpen: () -> Unit, onToggle: () -> Unit, favorite: Boolean = false, highlighted: Boolean = false) {
     val c = MemoTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) c.primary.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (selected) c.primary.copy(alpha = 0.14f) else if (highlighted) c.primary.copy(alpha = 0.07f) else Color.Transparent)
+            // Handed over by another app: outlined until opened once (not selected: one tap opens it).
+            .then(if (highlighted && !selected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(14.dp)) else Modifier)
             .combinedClickable(onClick = { if (selecting) onToggle() else onOpen() }, onLongClick = onToggle, onLongClickLabel = "Sélectionner")
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
