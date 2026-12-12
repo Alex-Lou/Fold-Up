@@ -60,6 +60,7 @@ import app.foldup.state.OpResult
 import app.foldup.state.Prefs
 import app.foldup.state.Settings
 import app.foldup.storage.Storage
+import app.foldup.wu.WuViewer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -136,6 +137,8 @@ fun FilesScreen(spec: ListSpec, model: AppModel, ops: Ops, settings: Settings, t
             f.isDirectory -> model.go(Screen.Folder(f))
             model.pick != null -> model.pick.invoke(f)
             Names.extension(f) == "zip" -> zip = f
+            // An image: WuOS's viewer, with the folder's other images to swipe through (as listed here).
+            WuViewer.isImage(f) && model.viewImages(WuViewer.siblings(items.orEmpty().map { it.file }, f)) -> Unit
             !Storage.open(context, f) -> toast.show("Aucune app ne sait ouvrir ce fichier", error = true)
             else -> Unit
         }

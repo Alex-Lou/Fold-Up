@@ -1,6 +1,7 @@
 package app.foldup
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.os.Build
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.foldup.files.Readable
+import app.foldup.state.OpResult
 import app.foldup.state.Ops
 import app.foldup.state.Prefs
 import app.foldup.storage.Category
@@ -59,6 +62,7 @@ import app.foldup.ui.Icons
 import app.foldup.ui.ListSpec
 import app.foldup.ui.MemoClockTheme
 import app.foldup.wu.WuLook
+import app.foldup.wu.WuViewer
 import app.foldup.ui.MemoTheme
 import app.foldup.ui.PillButton
 import app.foldup.ui.Screen
@@ -73,6 +77,40 @@ class MainActivity : ComponentActivity() {
         /** Extra another app (WuOS) sets to open a screen directly: [OPEN_PHOTOS]. */
         const val EXTRA_OPEN = "app.foldup.extra.OPEN"
         const val OPEN_PHOTOS = "photos"
+        private const val KEY_HANDED = "wuos.viewer.handed"
+    }
+
+    /** The paths last handed to WuOS's viewer: only these can come back to be put in the trash. */
+    private var handed = ArrayList<String>()
+
+    /** Images WuOS's viewer asked to delete (« Supprimer »): put in the trash once shown, with « Annuler ». */
+    private var toTrash by mutableStateOf<List<File>>(emptyList())
+
+    /** WuOS's viewer, opened for its answer (registered here: it still arrives if Fold-Up was rebuilt meanwhile). */
+    private val viewer = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val answer = runCatching { r.data?.getStringArrayListExtra(WuViewer.EXTRA_DELETE) }.getOrNull()
+        toTrash = runCatching { WuViewer.toTrash(r.resultCode, answer, handed, Storage.volumes(this).map { it.root }) }.getOrDefault(emptyList())
+        handed = ArrayList()
+    }
+
+    /** The images in WuOS's viewer; false when it is not there (or refused): opened as any other file then. */
+    private fun viewImages(s: WuViewer.Siblings): Boolean {
+        if (!WuViewer.available(this)) return false
+        val intent = runCatching { WuViewer.intent(this, s) }.getOrNull() ?: return false
+        return try {
+            handed = ArrayList(intent.getStringArrayExtra(WuViewer.EXTRA_PATHS).orEmpty().toList())
+            viewer.launch(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (handed.isNotEmpty()) outState.putStringArrayList(KEY_HANDED, handed)
     }
 
     /** Another app asked for a file ("choose a file", e.g. Kit-nNote's "Ouvrir"). */
@@ -141,6 +179,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.getStringArrayList(KEY_HANDED)?.let { handed = it }
         enableEdgeToEdge()
         val ops = Ops(applicationContext)
         val picking = picking
@@ -157,6 +196,7 @@ class MainActivity : ComponentActivity() {
                     pick = if (picking) ::giveBack else null,
                     accepts = { f -> !picking || Readable.accepts(asked, Storage.mime(f)) },
                     texts = picking && Readable.onlyText(asked),
+                    viewImages = ::viewImages,
                 ).also { m ->
                     // Its folder, above Home (Back leads there), the file outlined: one tap opens it.
                     shown?.let { t ->
@@ -167,6 +207,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val toast = remember { ToastState() }
+            // « Supprimer » in WuOS's viewer: to the trash, as Fold-Up's own « Supprimer » does.
+            LaunchedEffect(toTrash) {
+                val files = toTrash
+                if (files.isEmpty()) return@LaunchedEffect
+                toTrash = emptyList()
+                ops.delete(files) { r ->
+                    when (r) {
+                        is OpResult.Ok -> toast.show(r.message, r.undo?.let { "Annuler" to it })
+                        is OpResult.Failed -> toast.show(r.message, error = true)
+                    }
+                }
+            }
             var access by remember { mutableStateOf(Storage.hasAccess(this)) }
             LifecycleResumeEffect(Unit) {
                 access = Storage.hasAccess(this@MainActivity)

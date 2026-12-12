@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.foldup.storage.Category
+import app.foldup.wu.WuViewer
 import java.io.File
 
 /** Where the user is. Screens stack up; Back pops one. */
@@ -25,12 +26,14 @@ data class Clipboard(val files: List<File>, val move: Boolean)
  * [pick] is set when another app asked for a file ("choose a file"):
  * touching a file then hands it back instead of opening it. [accepts]:
  * the files that app can take (the others are not shown); [texts]: it asked
- * only for text (Kit-nNote), the recent texts come first.
+ * only for text (Kit-nNote), the recent texts come first. [viewImages]: opens
+ * images in WuOS's viewer (false: not there, they open as any other file).
  */
 class AppModel(
     val pick: ((File) -> Unit)? = null,
     val accepts: (File) -> Boolean = { true },
     val texts: Boolean = false,
+    val viewImages: (WuViewer.Siblings) -> Boolean = { false },
 ) {
     val stack = mutableStateListOf<Screen>(Screen.Home)
     val current: Screen get() = stack.last()
